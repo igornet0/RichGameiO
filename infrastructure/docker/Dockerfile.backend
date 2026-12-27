@@ -1,0 +1,42 @@
+# Development Backend Dockerfile for RichgameIO
+FROM python:3.11-slim
+
+LABEL maintainer="RichgameIO Team"
+LABEL project="RichgameIO"
+LABEL environment="development"
+
+# Set working directory
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    curl \
+    postgresql-client \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install UV for fast Python package management
+RUN pip install uv
+
+# Copy pyproject.toml, README.md and uv.lock first for better caching  
+COPY pyproject.toml uv.lock README.md ./
+
+# Install Python dependencies (including dev dependencies for reload)
+RUN uv sync
+
+# Copy source code
+COPY apps/ ./apps/
+COPY core/ ./core/
+COPY config/ ./config/
+
+# Create static directory
+RUN mkdir -p /app/apps/web/static
+
+# Expose port
+EXPOSE 8000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8000/api/health || exit 1
+
+# Run the application using uv run  
+CMD ["uv", "run", "uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]

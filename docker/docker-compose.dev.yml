@@ -1,0 +1,115 @@
+# Development Docker Compose with hot reload
+
+# Development Docker Compose with hot reload
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: richgameio_postgres_dev
+    environment:
+      POSTGRES_DB: richgameio
+      POSTGRES_USER: richgameio
+      POSTGRES_PASSWORD: richgameio_password
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+      - ../scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    networks:
+      - richgameio_dev_network
+
+  # MongoDB Database
+  mongodb:
+    image: mongo:7-jammy
+    container_name: richgameio_mongodb_dev
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: richgameio
+      MONGO_INITDB_ROOT_PASSWORD: richgameio_password
+      MONGO_INITDB_DATABASE: richgameio
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_dev_data:/data/db
+      - ../scripts/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js
+    networks:
+      - richgameio_dev_network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: richgameio_redis_dev
+    command: redis-server --appendonly yes --requirepass richgameio_password
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_dev_data:/data
+    networks:
+      - richgameio_dev_network
+
+  # Backend API with hot reload
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+    container_name: richgameio_backend_dev
+    environment:
+      - DEBUG=true
+      - SECRET_KEY=dev-secret-key
+      - HOST=0.0.0.0
+      - PORT=8000
+      - DATABASE_URL=postgresql://richgameio:richgameio_password@postgres:5432/richgameio
+      - MONGODB_URL=mongodb://richgameio:richgameio_password@mongodb:27017
+      - REDIS_URL=redis://:richgameio_password@redis:6379
+      - TON_NETWORK=testnet
+      - MANIFEST_URL=http://localhost:8000/api/wallet/manifest
+      - ALLOWED_ORIGINS=["http://localhost:3000","http://127.0.0.1:3000","http://localhost:8080","http://127.0.0.1:8080"]
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - mongodb
+      - redis
+    networks:
+      - richgameio_dev_network
+    volumes:
+      - ../backend:/app/backend
+      - ../static:/app/static
+      - ../scripts:/app/scripts
+    command: ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+
+  # Frontend React App with hot reload
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.frontend
+    container_name: richgameio_frontend_dev
+    environment:
+      - NODE_ENV=development
+      - VITE_API_URL=http://localhost:8000
+      - VITE_WS_URL=ws://localhost:8000
+    ports:
+      - "3000:3000"
+      - "24678:24678"  # Vite HMR port
+    depends_on:
+      - backend
+    networks:
+      - richgameio_dev_network
+    volumes:
+      - ../frontend/src:/app/src
+      - ../frontend/public:/app/public
+      - ../frontend/index.html:/app/index.html
+      - ../frontend/vite.config.ts:/app/vite.config.ts
+      - ../frontend/package.json:/app/package.json
+      - frontend_dev_node_modules:/app/node_modules
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "3000"]
+
+volumes:
+  postgres_dev_data:
+  mongodb_dev_data:
+  redis_dev_data:
+  frontend_dev_node_modules:
+
+networks:
+  richgameio_dev_network:
+    driver: bridge

@@ -1,0 +1,160 @@
+# Full Docker Compose with all services including Nginx
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: richgameio_postgres
+    environment:
+      POSTGRES_DB: richgameio
+      POSTGRES_USER: richgameio
+      POSTGRES_PASSWORD: richgameio_password
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    networks:
+      - richgameio_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U richgameio -d richgameio"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MongoDB Database
+  mongodb:
+    image: mongo:7-jammy
+    container_name: richgameio_mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: richgameio
+      MONGO_INITDB_ROOT_PASSWORD: richgameio_password
+      MONGO_INITDB_DATABASE: richgameio
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+      - ../scripts/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js
+    networks:
+      - richgameio_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: richgameio_redis
+    command: redis-server --appendonly yes --requirepass richgameio_password
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - richgameio_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Backend API
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+    container_name: richgameio_backend
+    environment:
+      - DEBUG=true
+      - SECRET_KEY=dev-secret-key-change-in-production
+      - HOST=0.0.0.0
+      - PORT=8000
+      - DATABASE_URL=postgresql://richgameio:richgameio_password@postgres:5432/richgameio
+      - MONGODB_URL=mongodb://richgameio:richgameio_password@mongodb:27017
+      - REDIS_URL=redis://:richgameio_password@redis:6379
+      - TON_NETWORK=testnet
+      - MANIFEST_URL=http://localhost:8000/api/wallet/manifest
+      - ALLOWED_ORIGINS=["http://localhost:3000","http://127.0.0.1:3000","http://localhost:8080","http://127.0.0.1:8080"]
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - richgameio_network
+    restart: unless-stopped
+    volumes:
+      - ../static:/app/static
+      - ../backend:/app/backend
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Frontend React App
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.frontend
+    container_name: richgameio_frontend
+    environment:
+      - NODE_ENV=development
+      - VITE_API_URL=http://localhost:8000
+      - VITE_WS_URL=ws://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - richgameio_network
+    restart: unless-stopped
+    volumes:
+      - ../frontend/src:/app/src
+      - ../frontend/public:/app/public
+      - frontend_node_modules:/app/node_modules
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Nginx Reverse Proxy (Optional)
+  nginx:
+    image: nginx:alpine
+    container_name: richgameio_nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ../docker/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../static:/usr/share/nginx/html/static:ro
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - richgameio_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+  mongodb_data:
+    driver: local
+  redis_data:
+    driver: local
+  frontend_node_modules:
+    driver: local
+
+networks:
+  richgameio_network:
+    driver: bridge

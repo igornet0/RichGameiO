@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhiteList - RichGameiO</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #ffd700, #ffed4e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .whitelist-form {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin-bottom: 2rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #ffd700;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #ffd700;
+            box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.2);
+        }
+        
+        .form-group input::placeholder,
+        .form-group textarea::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        
+        .category-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .category-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid transparent;
+            border-radius: 15px;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .category-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .category-card.selected {
+            border-color: #ffd700;
+            background: rgba(255, 215, 0, 0.2);
+        }
+        
+        .category-card .icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .category-card .title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        
+        .category-card .bonus {
+            font-size: 0.8rem;
+            color: #ffd700;
+            font-weight: 500;
+        }
+        
+        .submit-btn {
+            width: 100%;
+            padding: 1rem 2rem;
+            background: linear-gradient(45deg, #ffd700, #ffed4e);
+            color: #1a1a1a;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+        }
+        
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(255, 215, 0, 0.4);
+        }
+        
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .benefits {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .benefits h2 {
+            color: #ffd700;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+        
+        .benefits-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .benefit-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 1rem;
+            text-align: center;
+        }
+        
+        .benefit-item .icon {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .success-message {
+            background: linear-gradient(45deg, #10b981, #34d399);
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+            margin-top: 2rem;
+            display: none;
+        }
+        
+        .success-message.show {
+            display: block;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .category-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎮 RichGameiO WhiteList</h1>
+            <p>Присоединяйтесь к элитному сообществу виртуальных миллионеров! Получите ранний доступ к игре и эксклюзивные бонусы.</p>
+        </div>
+        
+        <form class="whitelist-form" id="whitelistForm">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="firstName">Имя *</label>
+                    <input type="text" id="firstName" name="firstName" required placeholder="Ваше имя">
+                </div>
+                <div class="form-group">
+                    <label for="lastName">Фамилия</label>
+                    <input type="text" id="lastName" name="lastName" placeholder="Ваша фамилия">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="email">Email *</label>
+                <input type="email" id="email" name="email" required placeholder="your@email.com">
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="telegram">Telegram</label>
+                    <input type="text" id="telegram" name="telegram" placeholder="@username">
+                </div>
+                <div class="form-group">
+                    <label for="discord">Discord</label>
+                    <input type="text" id="discord" name="discord" placeholder="username#1234">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="twitter">Twitter/X</label>
+                <input type="text" id="twitter" name="twitter" placeholder="@username">
+            </div>
+            
+            <div class="form-group">
+                <label>Выберите категорию участия *</label>
+                <div class="category-cards">
+                    <div class="category-card" data-category="early_adopter">
+                        <div class="icon">🏆</div>
+                        <div class="title">Early Adopter</div>
+                        <div class="bonus">+500 RCOIN</div>
+                    </div>
+                    <div class="category-card" data-category="community">
+                        <div class="icon">👥</div>
+                        <div class="title">Community</div>
+                        <div class="bonus">+300 RCOIN</div>
+                    </div>
+                    <div class="category-card" data-category="blockchain">
+                        <div class="icon">🔗</div>
+                        <div class="title">Blockchain</div>
+                        <div class="bonus">+200 RCOIN</div>
+                    </div>
+                    <div class="category-card" data-category="streamer">
+                        <div class="icon">🎮</div>
+                        <div class="title">Streamer</div>
+                        <div class="bonus">+400 RCOIN</div>
+                    </div>
+                </div>
+                <input type="hidden" id="category" name="category" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="experience">Опыт в криптоиграх</label>
+                <select id="experience" name="experience">
+                    <option value="">Выберите уровень опыта</option>
+                    <option value="beginner">Новичок</option>
+                    <option value="intermediate">Средний</option>
+                    <option value="advanced">Продвинутый</option>
+                    <option value="expert">Эксперт</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="motivation">Почему вы хотите участвовать в RichGameiO? *</label>
+                <textarea id="motivation" name="motivation" rows="4" required placeholder="Расскажите о своей мотивации, опыте и планах..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="referral">Реферальный код (если есть)</label>
+                <input type="text" id="referral" name="referral" placeholder="Введите код друга">
+            </div>
+            
+            <button type="submit" class="submit-btn" id="submitBtn">
+                🚀 Подать заявку на WhiteList
+            </button>
+        </form>
+        
+        <div class="benefits">
+            <h2>🎁 Преимущества WhiteList</h2>
+            <div class="benefits-grid">
+                <div class="benefit-item">
+                    <div class="icon">⚡</div>
+                    <h3>Ранний доступ</h3>
+                    <p>Играйте до официального запуска</p>
+                </div>
+                <div class="benefit-item">
+                    <div class="icon">💰</div>
+                    <h3>Стартовые бонусы</h3>
+                    <p>До 500 RCOIN в подарок</p>
+                </div>
+                <div class="benefit-item">
+                    <div class="icon">🎯</div>
+                    <h3>Эксклюзивы</h3>
+                    <p>Уникальные предметы и достижения</p>
+                </div>
+                <div class="benefit-item">
+                    <div class="icon">👑</div>
+                    <h3>VIP статус</h3>
+                    <p>Особые привилегии в игре</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="success-message" id="successMessage">
+            <h2>🎉 Заявка отправлена!</h2>
+            <p>Спасибо за интерес к RichGameiO! Мы рассмотрим вашу заявку в течение 48 часов и отправим уведомление на указанный email.</p>
+            <p><strong>Следите за обновлениями в наших социальных сетях!</strong></p>
+        </div>
+    </div>
+    
+    <script>
+        // Category selection
+        const categoryCards = document.querySelectorAll('.category-card');
+        const categoryInput = document.getElementById('category');
+        
+        categoryCards.forEach(card => {
+            card.addEventListener('click', () => {
+                categoryCards.forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                categoryInput.value = card.dataset.category;
+            });
+        });
+        
+        // Form submission
+        const form = document.getElementById('whitelistForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const successMessage = document.getElementById('successMessage');
+        
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Disable submit button
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ Отправляем заявку...';
+            
+            // Get form data
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData);
+            
+            // Send to backend API
+            try {
+                const response = await fetch('/api/whitelist/apply', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    // Show success message
+                    form.style.display = 'none';
+                    successMessage.classList.add('show');
+                    
+                    // Update success message with application ID
+                    if (result.application_id) {
+                        const applicationIdP = document.createElement('p');
+                        applicationIdP.innerHTML = `<strong>ID заявки: ${result.application_id}</strong><br>Сохраните этот номер для отслеживания статуса.`;
+                        successMessage.appendChild(applicationIdP);
+                    }
+                } else {
+                    throw new Error(result.detail || 'Ошибка при отправке заявки');
+                }
+                
+                // Track event (if you have analytics)
+                if (typeof gtag !== 'undefined') {
+                    gtag('event', 'whitelist_signup', {
+                        'event_category': 'engagement',
+                        'event_label': data.category
+                    });
+                }
+                
+            } catch (error) {
+                console.error('Error submitting application:', error);
+                alert(error.message || 'Произошла ошибка при отправке заявки. Попробуйте еще раз.');
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🚀 Подать заявку на WhiteList';
+            }
+        });
+        
+        // Form validation
+        const requiredFields = form.querySelectorAll('[required]');
+        
+        function validateForm() {
+            let isValid = true;
+            
+            requiredFields.forEach(field => {
+                if (!field.value.trim()) {
+                    isValid = false;
+                }
+            });
+            
+            submitBtn.disabled = !isValid;
+        }
+        
+        requiredFields.forEach(field => {
+            field.addEventListener('input', validateForm);
+        });
+        
+        // Initial validation
+        validateForm();
+        
+        // Email validation
+        const emailField = document.getElementById('email');
+        emailField.addEventListener('input', (e) => {
+            const email = e.target.value;
+            const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+            
+            if (email && !isValidEmail) {
+                e.target.style.borderColor = '#ef4444';
+            } else {
+                e.target.style.borderColor = '';
+            }
+        });
+    </script>
+</body>
+</html>
